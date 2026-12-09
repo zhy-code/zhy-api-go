@@ -1,0 +1,44 @@
+{
+  "http_addr": ":8080",
+  "log_level": "info",
+  "token_secret": "",
+  "mysql": {
+    "host": "127.0.0.1",
+    "port": "3306",
+    "username": "",
+    "password": "",
+    "socket": "",
+    "databases": {
+      "poetry": "",
+      "subscription": "",
+      "amap": ""
+    }
+  },
+  "wechat": {
+    "mini_program": {
+      "app_id": "",
+      "secret": ""
+    },
+    "subscription": {
+      "app_id": "",
+      "secret": "",
+      "token": "",
+      "aes_key": ""
+    },
+    "work": {
+      "corp_id": "",
+      "notice": {
+        "agent_id": 0,
+        "secret": "",
+        "token": "",
+        "aes_key": ""
+      },
+      "search_word": {
+        "agent_id": 0,
+        "secret": "",
+        "token": "",
+        "aes_key": ""
+      }
+    }
+  }
+}

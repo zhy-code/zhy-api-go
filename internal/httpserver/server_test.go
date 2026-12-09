@@ -1,0 +1,51 @@
+package httpserver
+
+import (
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestRoutes(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	srv := New(log, Deps{})
+
+	tests := []struct {
+		method string
+		path   string
+		status int
+		body   string
+	}{
+		{http.MethodGet, "/health", http.StatusOK, `"status":"ok"`},
+		{http.MethodGet, "/wechat/work/notice-message", http.StatusOK, "success"},
+		{http.MethodPost, "/wechat/work/search-word", http.StatusOK, "success"},
+		{http.MethodGet, "/wechat/subscription/server", http.StatusOK, "success"},
+		{http.MethodGet, "/oauth/wechat/mini-program", http.StatusOK, `"code":40000`},
+		{http.MethodGet, "/oauth/wechat/mini-program?code=0", http.StatusOK, `"code":40000`},
+		{http.MethodGet, "/oauth/wechat/work/notice-application", http.StatusOK, `"code":40000`},
+		{http.MethodPut, "/wechat/work/notice-message", http.StatusMethodNotAllowed, ""},
+		{http.MethodPost, "/oauth/wechat/mini-program", http.StatusMethodNotAllowed, ""},
+		{http.MethodGet, "/api/weather/area-cascade", http.StatusOK, `"code":401000`},
+		{http.MethodGet, "/api/user-subscription/detail", http.StatusOK, `"code":401000`},
+		{http.MethodPost, "/api/user-subscription", http.StatusOK, `"code":401000`},
+		{http.MethodGet, "/admin/login", http.StatusNotFound, ""},
+		{http.MethodGet, "/wechat/work/news-message", http.StatusNotFound, ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
+			req := httptest.NewRequest(tt.method, tt.path, nil)
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, req)
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d, body %s", rec.Code, tt.status, rec.Body.String())
+			}
+			if tt.body != "" && !strings.Contains(rec.Body.String(), tt.body) {
+				t.Fatalf("body %s does not contain %s", rec.Body.String(), tt.body)
+			}
+		})
+	}
+}
