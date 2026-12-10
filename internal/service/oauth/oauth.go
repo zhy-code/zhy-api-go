@@ -52,14 +52,14 @@ func (m MiniProgram) Login(ctx context.Context, code string) Status {
 		return Status{Err: err}
 	}
 	if len(body) == 0 {
-		return Status{Code: 500000, Msg: "授权解析失败"}
+		return Status{Code: 500000, Msg: "授权解析失败-无返回内容"}
 	}
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(body, &raw); err != nil || raw == nil {
-		return Status{Code: 500000, Msg: "授权解析失败"}
+		return Status{Code: 500000, Msg: "授权解析失败-json解析失败"}
 	}
 	if _, ok := raw["session_key"]; !ok {
-		return Status{Code: 500000, Msg: "授权解析失败: " + jsonString(raw["errmsg"])}
+		return Status{Code: 500000, Msg: "授权解析失败-session_key不存在: " + jsonString(raw["errmsg"])}
 	}
 	token, err := auth.Issue(m.Token, auth.Payload{
 		Typ:     auth.KindMini,
@@ -98,7 +98,7 @@ func (w *WorkNotice) Login(ctx context.Context, code string) Status {
 		return Status{Err: err}
 	}
 	if access == "" {
-		return Status{Code: 500000, Msg: "企业微信授权失败,请关闭页面后重新点击链接"}
+		return Status{Code: 500000, Msg: "企业微信授权失败（access_token为空）,请关闭页面后重新点击链接"}
 	}
 	query := url.Values{}
 	query.Set("access_token", access)
@@ -117,7 +117,7 @@ func (w *WorkNotice) Login(ctx context.Context, code string) Status {
 		return Status{Err: err}
 	}
 	if id == "" {
-		return Status{Code: 500000, Msg: "企业微信授权失败,请关闭页面后重新点击链接"}
+		return Status{Code: 500000, Msg: "企业微信授权失败（userId为空）,请关闭页面后重新点击链接"}
 	}
 	token, err := auth.Issue(w.Token, auth.Payload{Typ: auth.KindWeCom, Sub: id})
 	if err != nil {

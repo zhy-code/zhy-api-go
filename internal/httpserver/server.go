@@ -2,6 +2,9 @@
 package httpserver
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
 	"log/slog"
 	"net/http"
 	"time"
@@ -89,25 +92,56 @@ func New(log *slog.Logger, deps Deps) http.Handler {
 
 func logRequests(log *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reqBody, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		r.Body = io.NopCloser(bytes.NewReader(reqBody))
 		start := time.Now()
 		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(sw, r)
-		// Path only. Query strings on these routes carry WeChat signatures and OAuth codes.
+		if sw.status != http.StatusOK {
+			log.Info("request",
+				"method", r.Method,
+				"path", r.URL.Path,
+				"status", sw.status,
+				"duration", time.Since(start).String(),
+			)
+			return
+		}
+		code, ok := responseCode(sw.body)
+		if !ok || code == 0 {
+			return
+		}
 		log.Info("request",
 			"method", r.Method,
 			"path", r.URL.Path,
-			"status", sw.status,
-			"duration", time.Since(start).String(),
+			"query", r.URL.RawQuery,
+			"body", string(reqBody),
+			"response", string(sw.body),
 		)
 	})
+}
+
+func responseCode(body []byte) (int, bool) {
+	var payload struct {
+		Code *int `json:"code"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil || payload.Code == nil {
+		return 0, false
+	}
+	return *payload.Code, true
 }
 
 type statusWriter struct {
 	http.ResponseWriter
 	status int
+	body   []byte
 }
 
 func (w *statusWriter) WriteHeader(status int) {
 	w.status = status
 	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *statusWriter) Write(p []byte) (int, error) {
+	w.body = append(w.body, p...)
+	return w.ResponseWriter.Write(p)
 }
