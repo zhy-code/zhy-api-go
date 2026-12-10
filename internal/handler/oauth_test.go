@@ -77,11 +77,14 @@ func TestWorkNoticeContract(t *testing.T) {
 		case strings.Contains(r.URL.Path, "gettoken"):
 			_, _ = w.Write([]byte(`{"access_token":"at","expires_in":7200}`))
 		default:
-			if r.URL.Query().Get("code") == "none" {
+			switch r.URL.Query().Get("code") {
+			case "none":
 				_, _ = w.Write([]byte(`{"errcode":40029,"errmsg":"invalid code"}`))
-				return
+			case "member":
+				_, _ = w.Write([]byte(`{"errcode":0,"errmsg":"ok","userid":"zhangsan","user_ticket":"t"}`))
+			default:
+				_, _ = w.Write([]byte(`{"UserId":"zhangsan","DeviceId":"d"}`))
 			}
-			_, _ = w.Write([]byte(`{"UserId":"zhangsan","DeviceId":"d"}`))
 		}
 	}))
 	defer upstream.Close()
@@ -103,6 +106,18 @@ func TestWorkNoticeContract(t *testing.T) {
 		t.Fatal(rec.Body.String())
 	}
 	payload, err := auth.Parse("token-secret", body.Data.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if payload.Typ != auth.KindWeCom || payload.Sub != "zhangsan" {
+		t.Fatalf("%+v", payload)
+	}
+
+	rec = call(h.WorkNotice, "/oauth/wechat/work/notice-application?code=member")
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(rec.Body.String())
+	}
+	payload, err = auth.Parse("token-secret", body.Data.Token)
 	if err != nil {
 		t.Fatal(err)
 	}

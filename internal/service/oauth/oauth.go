@@ -87,7 +87,8 @@ type WorkNotice struct {
 }
 
 // Login implements GET /oauth/wechat/work/notice-application.
-// The user id is UserId, or OpenId when UserId is absent. That is what EasyWeChat getId returned.
+// After the code is exchanged, the current WeCom API is cgi-bin/auth/getuserinfo.
+// A member id is userid. A non-member id is openid. The legacy UserId and OpenId keys are still accepted.
 func (w *WorkNotice) Login(ctx context.Context, code string) Status {
 	if w.CorpID == "" || w.Secret == "" {
 		return Status{Err: fmt.Errorf("wecom config is incomplete")}
@@ -104,23 +105,16 @@ func (w *WorkNotice) Login(ctx context.Context, code string) Status {
 	query.Set("code", code)
 	endpoint := w.UserURL
 	if endpoint == "" {
-		endpoint = "https://qyapi.weixin.qq.com/cgi-bin/user/getuserinfo"
+		endpoint = "https://qyapi.weixin.qq.com/cgi-bin/auth/getuserinfo"
 	}
 	endpoint += "?" + query.Encode()
 	body, err := getJSON(ctx, w.HTTP, endpoint)
 	if err != nil {
 		return Status{Err: err}
 	}
-	var info struct {
-		UserID string `json:"UserId"`
-		OpenID string `json:"OpenId"`
-	}
-	if err := json.Unmarshal(body, &info); err != nil {
+	id, err := weComUserID(body)
+	if err != nil {
 		return Status{Err: err}
-	}
-	id := info.UserID
-	if id == "" {
-		id = info.OpenID
 	}
 	if id == "" {
 		return Status{Code: 500000, Msg: "企业微信授权失败,请关闭页面后重新点击链接"}
@@ -187,6 +181,19 @@ func getJSON(ctx context.Context, client *http.Client, endpoint string) ([]byte,
 		return nil, fmt.Errorf("wechat http %d", resp.StatusCode)
 	}
 	return body, nil
+}
+
+func weComUserID(body []byte) (string, error) {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(body, &raw); err != nil {
+		return "", err
+	}
+	for _, key := range []string{"userid", "UserId", "openid", "OpenId"} {
+		if id := jsonString(raw[key]); id != "" {
+			return id, nil
+		}
+	}
+	return "", nil
 }
 
 func jsonString(raw json.RawMessage) string {
