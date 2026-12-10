@@ -67,7 +67,7 @@ func TestMiniProgramContract(t *testing.T) {
 
 	t.Run("wechat error", func(t *testing.T) {
 		rec := call(h.MiniProgram, "/oauth/wechat/mini-program?code=bad")
-		assertMessage(t, rec, 500000, "授权解析失败: invalid code")
+		assertMessage(t, rec, 500000, "授权解析失败-session_key不存在: invalid code")
 	})
 }
 
@@ -83,7 +83,7 @@ func TestWorkNoticeContract(t *testing.T) {
 			case "member":
 				_, _ = w.Write([]byte(`{"errcode":0,"errmsg":"ok","userid":"zhangsan","user_ticket":"t"}`))
 			default:
-				_, _ = w.Write([]byte(`{"UserId":"zhangsan","DeviceId":"d"}`))
+				_, _ = w.Write([]byte(`{"userid":"zhangsan","user_ticket":"t"}`))
 			}
 		}
 	}))
@@ -126,7 +126,7 @@ func TestWorkNoticeContract(t *testing.T) {
 	}
 
 	rec = call(h.WorkNotice, "/oauth/wechat/work/notice-application?code=none")
-	assertMessage(t, rec, 500000, "企业微信授权失败,请关闭页面后重新点击链接")
+	assertMessage(t, rec, 500000, "企业微信授权失败（userId为空）,请关闭页面后重新点击链接")
 }
 
 func assertMessage(t *testing.T, rec *httptest.ResponseRecorder, code int, msg string) {

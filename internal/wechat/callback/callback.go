@@ -1,7 +1,6 @@
 // Package callback is the HTTP behavior shared by the WeChat server endpoints.
-// Work apps are always encrypted. The subscription account follows EasyWeChat:
-// plaintext replies stay plaintext, and safe mode is used only when
-// signature and encrypt_type=aes are both present.
+// Work apps are always encrypted. The subscription account stays plaintext
+// unless both signature and encrypt_type=aes are present.
 package callback
 
 import (
@@ -57,7 +56,7 @@ func serve(r *http.Request, account Account, now time.Time, reply Reply, alwaysS
 					return fail()
 				}
 			}
-			// EasyWeChat's official-account echo handler returns echostr unchanged.
+			// A plaintext URL check returns echostr unchanged.
 			return raw(echostr)
 		}
 		plain, err := decrypt(account, echostr, query.Get("msg_signature"), query.Get("nonce"), query.Get("timestamp"))

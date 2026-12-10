@@ -87,8 +87,8 @@ type WorkNotice struct {
 }
 
 // Login implements GET /oauth/wechat/work/notice-application.
-// After the code is exchanged, the current WeCom API is cgi-bin/auth/getuserinfo.
-// A member id is userid. A non-member id is openid. The legacy UserId and OpenId keys are still accepted.
+// The identity call is cgi-bin/auth/getuserinfo.
+// A member id is userid. A non-member id is openid.
 func (w *WorkNotice) Login(ctx context.Context, code string) Status {
 	if w.CorpID == "" || w.Secret == "" {
 		return Status{Err: fmt.Errorf("wecom config is incomplete")}
@@ -188,7 +188,7 @@ func weComUserID(body []byte) (string, error) {
 	if err := json.Unmarshal(body, &raw); err != nil {
 		return "", err
 	}
-	for _, key := range []string{"userid", "UserId", "openid", "OpenId"} {
+	for _, key := range []string{"userid", "openid"} {
 		if id := jsonString(raw[key]); id != "" {
 			return id, nil
 		}

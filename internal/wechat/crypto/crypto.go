@@ -1,5 +1,5 @@
-// Package crypto implements the WeChat message encryption used by EasyWeChat.
-// AES-CBC, PKCS#7 to 32-byte blocks, and SHA1 signatures match Kernel\Encryptor.
+// Package crypto implements WeChat message encryption.
+// The cipher is AES-CBC with PKCS#7 padded to 32-byte blocks, and signatures are SHA1.
 package crypto
 
 import (
@@ -24,8 +24,7 @@ type Crypt struct {
 	aesKey []byte
 }
 
-// New decodes the 43-character EncodingAESKey the same way EasyWeChat does:
-// base64_decode(aesKey + "=").
+// New decodes the 43-character EncodingAESKey by appending "=" and decoding base64.
 func New(appID, token, aesKey string) (*Crypt, error) {
 	if appID == "" || token == "" || aesKey == "" {
 		return nil, errors.New("wechat crypto config is incomplete")
@@ -79,7 +78,7 @@ func (c *Crypt) Decrypt(encoded, msgSignature, nonce, timestamp string) (string,
 }
 
 // EncryptXML encrypts plaintext and returns the outer reply XML.
-// An empty nonce uses the first 10 bytes of the app id, matching EasyWeChat.
+// An empty nonce uses the first 10 bytes of the app id.
 func (c *Crypt) EncryptXML(plain, nonce, timestamp string) (string, error) {
 	if nonce == "" {
 		nonce = c.appID

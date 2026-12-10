@@ -1,5 +1,4 @@
-// Package protocol parses WeChat callback XML and builds text replies
-// in the field order EasyWeChat's XML builder emits.
+// Package protocol parses WeChat callback XML and builds text replies.
 package protocol
 
 import (
@@ -34,7 +33,7 @@ func Parse(body []byte) (Message, error) {
 }
 
 // TextReplyXML is the inner reply document. Empty text becomes the literal
-// "success" EasyWeChat returns when a handler has nothing to say.
+// "success", which tells WeChat the message was handled.
 func TextReplyXML(to, from, content string, now time.Time) string {
 	if content == "" {
 		return "success"

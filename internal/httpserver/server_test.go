@@ -9,6 +9,39 @@ import (
 	"testing"
 )
 
+func TestCORS(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	srv := New(log, Deps{})
+
+	req := httptest.NewRequest(http.MethodGet, "/health", nil)
+	req.Header.Set("Origin", "http://m.zhyan.vip")
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+	if rec.Header().Get("Access-Control-Allow-Origin") != "http://m.zhyan.vip" {
+		t.Fatalf("allow origin %q", rec.Header().Get("Access-Control-Allow-Origin"))
+	}
+
+	req = httptest.NewRequest(http.MethodOptions, "/oauth/wechat/work/notice-application", nil)
+	req.Header.Set("Origin", "https://m.zhyan.vip")
+	req.Header.Set("Access-Control-Request-Headers", "WechatToken")
+	rec = httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if !strings.Contains(rec.Header().Get("Access-Control-Allow-Headers"), "WechatToken") {
+		t.Fatalf("headers %q", rec.Header().Get("Access-Control-Allow-Headers"))
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/health", nil)
+	req.Header.Set("Origin", "https://example.com")
+	rec = httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+	if rec.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatalf("allow origin %q", rec.Header().Get("Access-Control-Allow-Origin"))
+	}
+}
+
 func TestRoutes(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := New(log, Deps{})

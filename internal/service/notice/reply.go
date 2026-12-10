@@ -14,7 +14,7 @@ const (
 	msgLocation = "location"
 )
 
-// Reply returns the text EasyWeChat would send for this message.
+// Reply returns the text sent back for this message.
 // An empty result is delivered as the literal body "success".
 func Reply(msg protocol.Message) string {
 	switch msg.MsgType {

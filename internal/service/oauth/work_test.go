@@ -49,8 +49,8 @@ func TestWeComUserID(t *testing.T) {
 	if err != nil || id != "o1" {
 		t.Fatalf("id %q err %v", id, err)
 	}
-	id, err = weComUserID([]byte(`{"UserId":"legacy"}`))
-	if err != nil || id != "legacy" {
+	id, err = weComUserID([]byte(`{"UserId":"legacy","OpenId":"legacy-open"}`))
+	if err != nil || id != "" {
 		t.Fatalf("id %q err %v", id, err)
 	}
 	id, err = weComUserID([]byte(`{"errcode":40029,"errmsg":"invalid code"}`))

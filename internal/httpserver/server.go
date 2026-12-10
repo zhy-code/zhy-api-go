@@ -87,7 +87,33 @@ func New(log *slog.Logger, deps Deps) http.Handler {
 	mux.HandleFunc("GET /api/user-subscription/detail", h.SubscriptionDetail)
 	mux.HandleFunc("POST /api/user-subscription", h.SubscriptionSave)
 
-	return logRequests(log, mux)
+	return allowCORS(logRequests(log, mux))
+}
+
+func allowCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		if originAllowed(origin) {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Vary", "Origin")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, WechatToken")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		}
+		if r.Method == http.MethodOptions && originAllowed(origin) {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func originAllowed(origin string) bool {
+	switch origin {
+	case "http://m.zhyan.vip", "https://m.zhyan.vip":
+		return true
+	default:
+		return false
+	}
 }
 
 func logRequests(log *slog.Logger, next http.Handler) http.Handler {
